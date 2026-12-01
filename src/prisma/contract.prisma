@@ -1,0 +1,85 @@
+// use prisma-8
+
+model User {
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
+  username  String?            @unique
+  name      String?
+  passwordHash  String
+  upiId String?
+  settlementsPaid  Settlement[] @relation("SettlementsPaid")
+  settlementsReceived  Settlement[] @relation("SettlementsReceived")
+  expensesPaid  Expense[] @relation("ExpensesPaid")
+  refreshTokens RefreshToken[]
+  groupsCreated  Group[] @relation("GroupsCreated")
+  groupMemberships GroupMember[]
+  expenseSplits ExpenseSplit[]
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model RefreshToken {
+  id        Int                @id @default(autoincrement())
+  tokenHash String            @unique
+  expiresAt DateTime
+  revoked Boolean @default(false)
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Group {
+  id Int @id @default(autoincrement())
+  name String
+  description String?
+  createdById Int
+  expenses Expense[]
+  settlements Settlement[]
+  members GroupMember[]
+  createdBy User @relation("GroupsCreated", fields: [createdById], references: [id])
+}
+model GroupMember {
+  id Int @id @default(autoincrement())
+  role String @default("MEMBER")
+  groupId Int
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+  @@unique([groupId, userId])
+}
+
+model Settlement {
+  id Int @id @default(autoincrement())
+  groupId Int
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  amountPaise Int
+  payerId Int
+  payer      User   @relation("SettlementsPaid", fields: [payerId], references: [id])
+  receiverId Int
+  receiver   User   @relation("SettlementsReceived", fields: [receiverId], references: [id])
+  createdAt DateTime           @default(now()) @onCreate(now())
+}
+model Expense {
+  id Int @id @default(autoincrement())
+  groupId Int
+  description String?
+  amountPaise Int
+  splitType String
+  splits ExpenseSplit[]
+  paidById Int
+  paidBy      User   @relation("ExpensesPaid", fields: [paidById], references: [id])
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @onCreate(now())
+}
+
+model ExpenseSplit {
+  id Int @id @default(autoincrement())
+  expenseId Int
+  userId Int
+  amountPaise Int
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+}
